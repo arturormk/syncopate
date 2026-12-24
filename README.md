@@ -22,11 +22,31 @@ the destination up to date weeks later.
 
 Keys: `Space` pauses, `Ctrl+C` stops safely.
 
-## Build and install
+## Install
 
-Needs Linux, Go (the version in `go.mod`) and rsync 3.1 or newer.
+Syncopate needs Linux and rsync 3.1 or newer. On 64-bit Intel or AMD, download
+the package for your system from the
+[latest release](https://github.com/arturormk/syncopate/releases/latest) and
+install it from the folder where you saved it:
 
 ```bash
+# Debian, Ubuntu, Mint
+sudo apt install ./syncopate_*_amd64.deb
+
+# Fedora, RHEL, Rocky
+sudo dnf install ./syncopate-*.x86_64.rpm
+```
+
+This also installs rsync if it is missing. The packages are not signed; the
+release has their checksums in `SHA256SUMS`.
+
+### Build from source
+
+On other architectures, or to change it, you need Go (the version in `go.mod`):
+
+```bash
+git clone https://github.com/arturormk/syncopate.git
+cd syncopate
 ./quickstart.sh
 ```
 
@@ -36,7 +56,7 @@ to install the one that suits your system. The `.deb` needs `dpkg-deb`; the
 RHEL). Set `VERSION` and `MAINTAINER` in the environment to change what the
 packages say.
 
-By hand:
+By hand, without a package:
 
 ```bash
 go build -o syncopate . && install -Dm755 syncopate ~/.local/bin/syncopate
