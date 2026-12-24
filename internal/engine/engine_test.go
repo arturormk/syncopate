@@ -253,6 +253,45 @@ func TestPause(t *testing.T) {
 	}
 }
 
+func TestPauseAndContinue(t *testing.T) {
+	t.Parallel()
+	f := setup(t)
+	f.write(f.src+"/big", 24_000_000)
+	f.write(f.src+"/small", 1000)
+	e := f.start(func(c *Config) { c.Rsync = f.slow("8000") })
+	for deadline := time.Now().Add(20 * time.Second); e.Snapshot().Copied == 0; time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			e.Kill()
+			t.Fatal("nothing was copied")
+		}
+	}
+	e.TogglePause()
+	if !e.Snapshot().Paused {
+		t.Fatal("not paused")
+	}
+	const pause = 2 * time.Second
+	time.Sleep(pause)
+	e.TogglePause()
+	if e.Snapshot().Paused {
+		t.Fatal("still paused")
+	}
+	select {
+	case <-e.Done():
+	case <-time.After(30 * time.Second):
+		e.Kill()
+		t.Fatal("the copy did not go on after the pause")
+	}
+	s := e.Snapshot()
+	if s.Outcome != Completed || s.Copied != 24_001_000 || s.CopiedFiles != 2 {
+		t.Errorf("outcome %d: %s; copied %d in %d files", s.Outcome, s.Detail, s.Copied, s.CopiedFiles)
+	}
+	// The pause is in the elapsed time, but not in the time spent copying.
+	if e.copyTime <= 0 || e.copyTime > s.Elapsed-pause {
+		t.Errorf("copying took %v of %v, with a pause of %v", e.copyTime, s.Elapsed, pause)
+	}
+	f.same()
+}
+
 func TestDeletionIsCappedAtWhatWasApproved(t *testing.T) {
 	t.Parallel()
 	f := setup(t)

@@ -46,6 +46,8 @@ Useful initial options:
 
 - `--dry-run`: Preview what would change without copying anything.
 - `--checksum`: Compare file contents using checksums rather than the normal rsync quick check.
+- `--delete`: Also delete destination entries that the source no longer has, after showing them and asking (see section 3).
+- `--yes`: Accept deletions and warnings without asking, for scripts. It never overrides a refusal (see section 7).
 - `--help`: Display usage.
 
 Additional options should only be introduced when justified by real use cases.
@@ -96,6 +98,20 @@ Do not use `rsync --delete` by default.
 
 This is particularly important because the destination is typically a backup or archival copy.
 
+### Synchronizing deletions
+
+With `--delete`, the destination is made to match what the source currently holds. Because a mistake here destroys the backup:
+
+- Show the number, total size and names of the entries to delete, and require approval before anything is written.
+- When there is more to delete than there are files both sides share, the destination is probably the wrong one: require typing `delete` instead of a single key.
+- Cap rsync with `--max-delete` at the number approved. If the destination has gained entries since, rsync stops deleting and the run is reported as incomplete.
+- Do not pass `--delete` to rsync at all when the plan has nothing to delete.
+- Delete nothing if the source could not be read completely.
+- Refuse if the source is empty, or if another filesystem is mounted inside the destination.
+- Delete before copying, so that the space is available to the new files.
+
+Without a terminal to ask on, a plan that needs approval is declined unless `--yes` was given.
+
 ### Directory semantics
 
 The destination should contain the contents of the source directory, not an additional directory named after the source.
@@ -132,7 +148,7 @@ ETA          35m 36s
 Current      projects/archive/assets/large-file.dat
 
 ──────────────────────────────────────────────────────────
-Ctrl+C  Interrupt safely
+Space   Pause          Ctrl+C  Interrupt safely
 ```
 
 This is an illustration, not a rigid layout specification.
@@ -163,6 +179,8 @@ For example, if the source contains 900 GB but only 20 GB needs updating, the pr
 Explicitly distinguish phases such as:
 
 - **Scanning:** Discovering files and determining the transfer workload.
+- **Review:** Waiting for approval, when there are deletions or warnings to accept.
+- **Deleting:** Removing what the source no longer has, with `--delete`.
 - **Transferring:** Copying or updating data.
 - **Finishing:** Final metadata updates and other remaining rsync operations.
 - **Completed:** Transfer finished successfully.
@@ -240,6 +258,16 @@ Investigate rsync's `--partial` and `--partial-dir` facilities.
 
 Avoid `--inplace` by default, especially because the destination may be a Btrfs filesystem using copy-on-write and compression.
 
+### Pausing
+
+The space bar pauses the transfer and continues it, without ending the run:
+
+- Suspend and resume the whole rsync process group (`SIGSTOP` and `SIGCONT`).
+- Show clearly that the transfer is paused, and leave the paused time out of the average speed and the ETA.
+- Ctrl+C must still work while paused, and keep the partial file as usual.
+
+A pause lasts only as long as Syncopate runs. To continue after closing it or restarting the computer, interrupt and repeat the command.
+
 ### Resumption
 
 Resumption should require nothing more than repeating the original command:
@@ -267,7 +295,8 @@ It should operate normally with common Linux filesystems such as ext4, XFS, and 
 ### Safety requirements
 
 - Never delete source files.
-- Never delete destination files by default.
+- Never delete destination files by default, and with `--delete` never more than the user approved.
+- Distinguish refusals from warnings: `--yes` accepts warnings and deletions, but nothing overrides a refusal.
 - Never invoke a shell to interpolate user-supplied paths; launch rsync using an argument array.
 - Handle spaces, Unicode and unusual filename characters correctly.
 - Reject identical source and destination directories.
@@ -352,6 +381,8 @@ At minimum, test:
 13. Missing or unmounted destination.
 14. Malformed or unexpected rsync progress output.
 15. Running with an ordinary user account and with elevated privileges.
+16. With `--delete`: approving, declining, previewing, an empty source, a source with errors, and a destination that changes after approval.
+17. Pausing, continuing, and interrupting while paused.
 
 Tests should use temporary directories and generated data. They must never depend on or modify real backup directories.
 
@@ -419,6 +450,7 @@ And confidently:
 - Interrupt the transfer without losing completed work.
 - Repeat the command to continue.
 - Repeat the command again days later to update the copy.
+- Remove from the copy what the source no longer has, when asked to, without surprises.
 - Preserve expected file attributes.
 - Trust the reported completion or failure status.
 
