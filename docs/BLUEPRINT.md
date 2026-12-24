@@ -174,6 +174,16 @@ Do not confuse total source size with the amount of data requiring transfer.
 
 For example, if the source contains 900 GB but only 20 GB needs updating, the progress display should explain that 20 GB is the current transfer workload.
 
+### Music
+
+The `m` key turns on a rhythm whose tempo follows the transfer speed, for whoever is waiting for a long copy:
+
+- Off by default, and silent whenever no data is arriving.
+- The `r` key goes through a few rhythms, like those of a toy keyboard. Each is a small table of steps, so adding one is cheap.
+- The tempo agrees with the tempo name shown next to the speed.
+- No audio library, sound files or package dependencies: the program synthesizes the sound and pipes it to a player already in the system. Without one, say so and carry on.
+- Sound must never delay or affect the transfer.
+
 ### Transfer phases
 
 Explicitly distinguish phases such as:

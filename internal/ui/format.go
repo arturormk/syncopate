@@ -3,6 +3,7 @@ package ui
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -95,16 +96,35 @@ func fit(s string, width int) string {
 	return ansi.Truncate(s, left, "") + "…" + ansi.TruncateLeft(s, w-(width-1-left), "")
 }
 
+// tempi relates speeds to tempo names, each with the beats per minute at which
+// a metronome puts the end of its range.
+var tempi = []struct {
+	below float64 // bytes per second
+	bpm   float64
+	name  string
+}{{1e6, 45, "Grave"}, {20e6, 60, "Largo"}, {60e6, 76, "Adagio"}, {120e6, 100, "Andante"},
+	{200e6, 120, "Moderato"}, {500e6, 156, "Allegro"}, {1500e6, 176, "Vivace"}, {5000e6, 200, "Presto"}}
+
 // Tempo names a speed, in keeping with the program's name.
 func Tempo(bytesPerSecond float64) string {
-	for _, t := range []struct {
-		below float64
-		name  string
-	}{{1e6, "Grave"}, {20e6, "Largo"}, {60e6, "Adagio"}, {120e6, "Andante"},
-		{200e6, "Moderato"}, {500e6, "Allegro"}, {1500e6, "Vivace"}} {
+	for _, t := range tempi {
 		if bytesPerSecond < t.below {
 			return t.name
 		}
 	}
-	return "Presto"
+	return tempi[len(tempi)-1].name
+}
+
+// BPM is the tempo to play at a speed. It changes gradually with it, within
+// the range that Tempo's name stands for.
+func BPM(bytesPerSecond float64) float64 {
+	speed, bpm := 1e5, 30.0
+	for _, t := range tempi {
+		if bytesPerSecond < t.below {
+			f := math.Log(max(bytesPerSecond, speed)/speed) / math.Log(t.below/speed)
+			return bpm + f*(t.bpm-bpm)
+		}
+		speed, bpm = t.below, t.bpm
+	}
+	return bpm
 }

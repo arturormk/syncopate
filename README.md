@@ -20,7 +20,13 @@ the destination up to date weeks later.
 | `--checksum` | Compare by contents, not size and date (reads both sides in full)   |
 | `--yes`      | Accept deletions and warnings without asking, for scripts           |
 
-Keys: `Space` pauses, `Ctrl+C` stops safely.
+Keys: `Space` pauses, `Ctrl+C` stops safely, `m` turns music on and off,
+`r` changes its rhythm.
+
+The music is for long copies: it speeds up and slows down with the transfer, and
+falls silent when it stalls. The rhythms are clave, rock, disco, reggae, bossa
+nova, swing and waltz. It is off until you press `m`, and plays through `pacat`
+or `aplay`, whichever the system has. Over SSH, it sounds on the remote machine.
 
 ## Install
 

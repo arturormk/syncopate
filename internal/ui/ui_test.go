@@ -5,9 +5,11 @@ import (
 	"testing"
 	"time"
 
+	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/arturormk/syncopate/internal/engine"
+	"github.com/arturormk/syncopate/internal/sound"
 )
 
 func TestFormat(t *testing.T) {
@@ -28,6 +30,38 @@ func TestFormat(t *testing.T) {
 	}
 	if percent(0.9999) != "99.9%" || percent(1) != "100.0%" {
 		t.Error("percent")
+	}
+}
+
+func TestBPM(t *testing.T) {
+	last := 0.0
+	for v := 1e4; v < 1e11; v *= 1.1 {
+		bpm := BPM(v)
+		if bpm < last || bpm < 30 || bpm > 200 || last > 0 && bpm-last > 10 {
+			t.Errorf("%.0f B/s: %.1f bpm after %.1f", v, bpm, last)
+		}
+		last = bpm
+	}
+	if a, b := BPM(0), BPM(200e6); a != 30 || b != 120 {
+		t.Error(a, b)
+	}
+}
+
+func TestRhythmKey(t *testing.T) {
+	m := &model{s: engine.Snapshot{Phase: engine.Transferring}}
+	r := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("r")}
+	if m.key(r); m.rhythm != 0 {
+		t.Error("the rhythm changed with the music off")
+	}
+	m.music = &sound.Player{}
+	for _, name := range sound.Rhythms() {
+		if h := ansi.Strip(m.help()); !strings.Contains(h, name) || ansi.StringWidth(strings.TrimSpace(h)) > 78 {
+			t.Errorf("%s: %q", name, h)
+		}
+		m.key(r)
+	}
+	if m.rhythm != 0 {
+		t.Error("the rhythms don't come round")
 	}
 }
 

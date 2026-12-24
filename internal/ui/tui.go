@@ -12,6 +12,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/arturormk/syncopate/internal/engine"
+	"github.com/arturormk/syncopate/internal/sound"
 )
 
 const frame = 100 * time.Millisecond
@@ -46,6 +47,8 @@ type model struct {
 	typed     string
 	stoppedAt time.Time
 	title     string
+	music     *sound.Player // nil when off
+	rhythm    int
 
 	cells   []Cell
 	arrived []int // frame in which each cell was completed, for the flash
@@ -55,6 +58,9 @@ type model struct {
 func Run(eng *engine.Engine, src, dst string, del, checksum bool) error {
 	m := &model{eng: eng, src: Clean(src), dst: Clean(dst), delete: del, checksum: checksum, s: eng.Snapshot()}
 	_, err := tea.NewProgram(m, tea.WithAltScreen(), tea.WithoutSignalHandler()).Run()
+	if m.music != nil {
+		m.music.Stop()
+	}
 	return err
 }
 
@@ -70,6 +76,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tickMsg:
 		m.n++
 		m.s = m.eng.Snapshot()
+		m.conduct()
 		if m.s.Stopping && m.stoppedAt.IsZero() {
 			m.stoppedAt = time.Now()
 		}
@@ -138,7 +145,33 @@ func (m *model) key(k tea.KeyMsg) {
 		m.eng.Stop()
 	case " ", "p":
 		m.eng.TogglePause()
+	case "m":
+		if m.music != nil {
+			m.music.Stop()
+			m.music = nil
+		} else {
+			m.music = sound.Start()
+			m.conduct()
+		}
+	case "r":
+		if m.music != nil {
+			m.rhythm = (m.rhythm + 1) % len(sound.Rhythms())
+			m.conduct()
+		}
 	}
+}
+
+// conduct makes the music follow the transfer, and stop when it does.
+func (m *model) conduct() {
+	if m.music == nil {
+		return
+	}
+	bpm := 0.0
+	if m.moving() {
+		bpm = BPM(m.s.Speed)
+	}
+	m.music.SetRhythm(m.rhythm)
+	m.music.SetTempo(bpm)
 }
 
 // canKill: rsync may need a while to save a large partial file, so offer the
@@ -545,7 +578,14 @@ func (m *model) help() string {
 		if m.s.Paused {
 			pause = "continue"
 		}
-		return k("Space", pause) + k("Ctrl+C", "stop safely, continue another day")
+		switch {
+		case m.music == nil:
+			return k("Space", pause) + k("Ctrl+C", "stop safely, continue another day") + k("m", "music")
+		case m.music.Failed():
+			return k("Space", pause) + k("Ctrl+C", "stop safely") + k("m", "music: no way to play sound here")
+		}
+		return k("Space", pause) + k("Ctrl+C", "stop safely") + k("m", "silence") +
+			k("r", "rhythm: "+sound.Rhythms()[m.rhythm])
 	}
 	return k("Ctrl+C", "stop")
 }
