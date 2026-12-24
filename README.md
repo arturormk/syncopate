@@ -20,8 +20,8 @@ the destination up to date weeks later.
 | `--checksum` | Compare by contents, not size and date (reads both sides in full)   |
 | `--yes`      | Accept deletions and warnings without asking, for scripts           |
 
-Keys: `Space` pauses, `Ctrl+C` stops safely, `m` turns music on and off,
-`r` changes its rhythm.
+Keys: `Space` or `p` pauses, `Ctrl+C` or `q` stops safely, `m` turns music on
+and off, `r` changes its rhythm.
 
 The music is for long copies: it speeds up and slows down with the transfer, and
 falls silent when it stalls. The rhythms are clave, rock, disco, reggae, bossa
