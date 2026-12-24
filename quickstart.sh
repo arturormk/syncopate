@@ -5,7 +5,7 @@ set -euo pipefail
 umask 022
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 
-VERSION=${VERSION:-0.1.0}
+VERSION=${VERSION:-0.2.0}
 MAINTAINER=${MAINTAINER:-Local build <root@localhost>}
 OUT=$PWD/dist
 SUMMARY="Copy directory trees with rsync and watch the progress"
